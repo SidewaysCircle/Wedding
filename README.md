@@ -1,78 +1,120 @@
 # Phoebe + Jack: wedding RSVP site
 
-A static site (plain HTML, CSS and JS, no build step) styled to match the Save the Date.
+The wedding website for 24 July 2027, styled to match the Save the Date. Guests RSVP through personal invite links, and the guest list is managed on a private admin page.
 
-- `index.html`: the public page (hero, details, RSVP form)
-- `admin.html`: the private guest-list page (sign-in required)
-- `css/styles.css`: colours, fonts and layout. The palette is in the `:root` variables at the top.
-- `css/admin.css`: extra styles for the admin page
-- `js/config.js`: your Supabase connection settings (fill these in)
-- `js/script.js`: countdown and RSVP form
-- `js/admin.js`: the admin page
-- `supabase/schema.sql`: sets up the database and its security rules
+The site is static: plain HTML, CSS and JavaScript, with no build step. The guest list and replies are stored in [Supabase](https://supabase.com), a hosted Postgres database with built-in sign-in.
 
-## Preview locally
+## Structure
 
-Open `index.html` in a browser.
+| File | Purpose |
+|---|---|
+| `index.html` | The public page: arch, wedding details and the RSVP form |
+| `admin.html` | The private guest-list page, behind a sign-in |
+| `css/styles.css` | Colours, fonts and layout for both pages. The colour palette lives in the `:root` variables at the top. |
+| `css/admin.css` | Additional styles for the admin page |
+| `js/config.js` | Supabase connection settings and the site's public address |
+| `js/script.js` | The countdown and the RSVP form |
+| `js/admin.js` | The admin page |
+| `supabase/schema.sql` | The database tables, functions and security rules |
 
-## The Casey font
+The wedding names, date, time and venues are written directly in `index.html`. The countdown runs to `WEDDING_DATE` at the top of `js/script.js`: 3pm BST on 24 July 2027.
 
-The names, headings and buttons use **Casey** from Adobe Fonts. It is loaded by this embed link in the `<head>` of `index.html`:
+## Design
 
-```html
-<link rel="stylesheet" href="https://use.typekit.net/mxv3tio.css">
-```
+The whole page sits inside a single striped arch (orange, blush pink, hot pink, orange) taken from the Save the Date. The top of the arch frames the disco ball and names, and the sides run down the full length of the page and off the bottom edge, with no base.
 
-The link belongs to a web project at fonts.adobe.com (My Adobe Fonts → Web Projects). Add the live site's domain to that project so the font loads there. If Casey ever fails to load, the site falls back to Lobster.
+The stripes are drawn with layered inset shadows on one element. The arch extends past the bottom of the page, and the excess is cut off with `overflow: clip`, which keeps the base out of view even when links or form focus would otherwise scroll the page.
 
-## How RSVPs work
+### Fonts
 
-Each invitation in your guest list gets a 6-character code, such as `K7P2QX`, and a personal link such as `https://your-site/?invite=K7P2QX`.
+- **Casey**, from Adobe Fonts, is used for the names, headings, buttons and form labels. The font loads through the Adobe Fonts web project `mxv3tio`, linked in the `<head>` of both pages. Adobe only serves the font to web addresses listed in that project, so on any other address the site falls back to **Lobster** from Google Fonts.
+- **Cormorant Garamond**, from Google Fonts, is used for all other text, at semi-bold weight for readability.
 
-- A guest opens their link, or types their code into the RSVP form, and sees their name with the form already filled in.
-- Their name is shown but can't be changed. Their email is filled in if you added one, and they can update it.
-- They can bring up to the number of guests on their invitation, and can come back later to change their reply.
-- Only invitations where you've ticked **Allow a plus one** are asked "Bringing a plus one?", with a box for the plus one's name. Everyone else never sees the question.
-- Their reply goes straight into the database, and you see it on the admin page.
+## RSVPs
 
-Nobody without a valid code can RSVP. Guests can only see and answer their own invitation.
+### Invitations and codes
 
-## Setting up the database (once)
+Each invitation in the guest list has:
 
-The guest list lives in [Supabase](https://supabase.com). The free plan is plenty for this.
+- the name(s) shown to the guest
+- the number of guests invited
+- an optional email address
+- whether a plus one is allowed
+- private notes, never shown to guests
+- a unique 6-character code, such as `K7P2QX`
 
-1. **Create a project.** Sign up at supabase.com and create a new project. Any name and region work; pick London if offered.
-2. **Create the tables.** Open **SQL Editor → New query**, paste in all of `supabase/schema.sql`, and click **Run**.
-3. **Create your login.** Go to **Authentication → Users → Add user → Create new user**. Enter your email and a strong password, and tick "Auto Confirm User".
-4. **Make yourself an admin.** Back in the SQL Editor, run this with your email:
-   ```sql
-   insert into public.admins (user_id)
-   select id from auth.users where email = 'you@example.com';
-   ```
-   Repeat for anyone else who should manage the list, after creating their login in step 3.
-5. **Turn off public sign-ups.** In **Authentication → Sign In / Providers**, switch off "Allow new users to sign up". The admin page is safe even if you forget, because only accounts in the `admins` table can see anything, but there's no reason to leave it on.
-6. **Connect the site.** In **Project Settings → API**, copy the **Project URL** and the **anon public** (or **publishable**) key into `js/config.js`. That key is designed to be public; the security rules in step 2 decide what it can do. Never put the `service_role` or **secret** key in the site.
+Codes are generated by the database from an alphabet without look-alike characters (no 0, O, 1, I or L). Each code gives a personal link of the form `https://site-address/?invite=K7P2QX`.
 
-**Already ran `schema.sql` before plus ones were added?** Run the whole file again. It adds the new columns and updates the functions without touching your guest list.
+### The guest's journey
 
-## Managing the guest list
+1. **Finding the invitation.** Opening a personal link loads the matching invitation automatically. Without a link, the RSVP section asks for the code instead.
+2. **The prefilled form.** The form greets the guest by the name on the invitation and fills in any details already held:
+   - the **name** is display-only and cannot be changed
+   - the **email** is prefilled when one is on file, and can be edited
+   - the number of guests attending is limited to the number invited
+   - the "Bringing a plus one?" question, with a box for the plus one's name, appears only on invitations that allow a plus one
+3. **Saving the reply.** The reply is saved straight to the database and appears on the admin page.
+4. **Changing the reply.** A reply can be changed at any time from the same link. The browser remembers the last code used on that device, and a link beneath the greeting clears the code so a different one can be entered.
 
-Open `admin.html` (for example `https://your-site/admin.html`) and sign in. From there you can:
+Without Supabase connection settings in `js/config.js`, the RSVP section shows "RSVPs aren't open yet".
 
-- Add invitations one at a time, or paste many at once (`Name(s), guests invited, email, plus one`, one per line, with `yes` in the last column to allow a plus one).
-- **Copy link** for each invitation, to send to that guest.
-- See every reply, with totals for guests coming (plus ones included), declined and awaiting.
-- Edit an invitation, including recording a reply someone gave you by phone.
-- Delete invitations, which also stops their link working.
-- **Export CSV** for a spreadsheet of everything, with personal links included.
+## Admin page
 
-Set `siteUrl` in `js/config.js` to your live address so copied links point to the real site, even when you open the admin page somewhere else.
+`admin.html` requires a Supabase email-and-password sign-in, and only shows data to accounts listed in the `admins` table. The page is not linked from the public site. The sign-in and database rules are what keep the data private, not the page being hidden.
 
-The admin page isn't linked from the public page, but the database is what keeps it locked down, not the page being hidden.
+The page provides:
+
+- **Totals:** invitations, guests invited, replied, guests coming (plus ones included), plus ones coming, declined, and awaiting reply.
+- **Adding invitations:** one at a time through a form, or many at once by pasting one invitation per line in the format `Name(s), guests invited, email, plus one`:
+  ```
+  Sam & Alex Smith, 2, sam@example.com
+  Chris Jones, 1, chris@example.com, yes
+  Grandma Jean, 1
+  ```
+  Only the name is required. The number of guests defaults to 2, and `yes` in the last column allows a plus one. Tab-separated lines pasted from a spreadsheet also work.
+- **The guest table:** one row per invitation, with code, reply, numbers attending, plus one, dietary requirements, song request, message and private notes. The table can be searched by name, email, plus one's name or code, and filtered by reply.
+- **Personal links:** a "Copy link" button on each row. Links use `siteUrl` from `js/config.js` when set, and otherwise the address the admin page was opened from.
+- **Editing:** any invitation detail can be changed. Replies received by phone or text, including a plus one, can be recorded by hand. Removing plus-one permission also clears any plus one already given.
+- **Deleting:** removes the invitation along with the reply. The personal link stops working.
+- **CSV export:** a spreadsheet of every invitation and reply, including personal links. Cells starting with `=`, `+`, `-` or `@` are escaped so spreadsheet apps cannot run guest-entered text as formulas.
+
+## Database and security
+
+`supabase/schema.sql` defines everything on the database side. Running the file again is safe: missing tables and columns are added, functions and rules are replaced, and existing data is kept.
+
+- **Tables:** `invitations` holds one row per invited party along with the party's reply. `admins` lists the Supabase accounts allowed into the admin page.
+- **Row-level security:** both tables are closed to everyone except accounts in `admins`. Signed-in accounts are granted table access, and the security policies then limit that access to admins.
+- **Guest access:** guests never sign in. The public site can only call two functions:
+  - `get_invitation(code)` returns one invitation's public details
+  - `submit_rsvp(...)` saves a reply to that invitation
+
+  Both run with elevated rights but only touch the single invitation matching the code. `submit_rsvp` checks guest numbers against the invitation, ignores a plus one where none is allowed, caps text lengths, and never changes the name, guest numbers or plus-one permission.
+- **Keys:** `js/config.js` holds the Supabase **publishable** key, which is designed to be public. The database rules decide what that key can do. The **secret** (or `service_role`) key bypasses all rules and does not belong anywhere in the site.
+- **Sign-ups:** public sign-ups are switched off in Supabase Authentication. Admin accounts are created in the Supabase dashboard and added to `admins` with SQL.
+- **Repository:** `.gitignore` excludes editor settings, secret files (`.env`) and exported guest lists (`guest-list-*.csv`), since exports contain guests' personal details.
+
+### Free-tier pausing
+
+Supabase pauses free projects after about a week without activity. While paused, the RSVP form and admin page cannot reach the database until the project is restored from the Supabase dashboard.
 
 ## Hosting
 
-Because it's all static files, you can host it free on:
+Because the site is static files, any static host works:
 
-- **GitHub Pages**: push the repo, then go to Settings → Pages → deploy from the `main` branch.
-- **Netlify**: drag the folder onto app.netlify.com/drop.
+- **GitHub Pages** serves the site from the `main` branch at `https://sidewayscircle.github.io/Wedding/`, and updates on each push. On a free GitHub account, Pages requires a public repository.
+- **Netlify** serves the same files, and also works with a private repository.
+
+Pushing to GitHub does not by itself publish the site. Publishing starts once a host is set up.
+
+Opening the files directly from disk also works against the live database. The differences are that Casey does not load (the address is not in the Adobe Fonts project), and copied invite links point to the local file unless `siteUrl` is set.
+
+## Known issues
+
+| Symptom | Cause | Resolution |
+|---|---|---|
+| "RSVPs aren't open yet" or "Almost there" | `js/config.js` is empty or wrong, or the browser has a stale copy | Correct the settings and hard-refresh (Ctrl+F5) |
+| "That email and password didn't work" | The account doesn't exist or was never confirmed | Recreate the user with "Auto Confirm User" ticked |
+| "No access" after signing in | The account is not in the `admins` table | Add the account to `admins` with SQL |
+| "Permission denied for table invitations" | Table grants are missing (newer Supabase projects don't add these grants automatically) | Re-run `supabase/schema.sql` |
+| Everything stops working after a quiet spell | The free Supabase project paused | Restore the project in the Supabase dashboard |
+| Headings appear in Lobster rather than Casey | The site's address is not in the Adobe Fonts web project | Add the address to the project |

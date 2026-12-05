@@ -11,5 +11,5 @@ window.WEDDING_CONFIG = {
   // Optional: the public address of the site, used to build guests'
   // personal links in the admin page. Leave empty to use the address
   // the admin page is opened from.
-  siteUrl: "",       // e.g. "https://phoebeandjack.co.uk/"
+  siteUrl: "https://phoebeandjack.co.uk/",       // e.g. "https://phoebeandjack.co.uk/"
 };
