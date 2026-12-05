@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Guest list · Phoebe + Jack</title>
+  <meta name="theme-color" content="#FFE3C2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lobster&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://use.typekit.net/mxv3tio.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23F58220'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23EC1C8F'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23FFE3C2'/%3E%3C/svg%3E">
+</head>
+<body class="admin">
+
+  <header class="admin-header">
+    <h1 class="script">Guest list</h1>
+    <div class="who" id="who" hidden>
+      <span id="who-email"></span>
+      <button class="btn btn-ghost btn-small" id="sign-out" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+
+    <!-- Shown until js/config.js is filled in -->
+    <section class="panel panel-narrow" id="setup-notice" hidden>
+      <h2 class="script">Almost there</h2>
+      <p>The database isn't connected yet. Fill in <code>js/config.js</code> with your Supabase
+         project's URL and key, as described in the README.</p>
+    </section>
+
+    <section class="panel panel-narrow" id="loading">
+      <p>Loading…</p>
+    </section>
+
+    <!-- Sign in -->
+    <section class="panel panel-narrow" id="login" hidden>
+      <h2 class="script">Sign in</h2>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-submit" type="submit">Sign in</button>
+        <p class="form-status" id="login-status" role="status"></p>
+      </form>
+    </section>
+
+    <!-- Signed in, but not on the admin list -->
+    <section class="panel panel-narrow" id="denied" hidden>
+      <h2 class="script">No access</h2>
+      <p>This account isn't an admin. Sign out and use the admin account, or add this account
+         to the <code>admins</code> table (see the README).</p>
+    </section>
+
+    <!-- The guest list -->
+    <section id="dashboard" hidden>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span class="stat-num" id="s-invites">0</span><span class="stat-label">Invitations</span></div>
+        <div class="stat"><span class="stat-num" id="s-invited">0</span><span class="stat-label">Guests invited</span></div>
+        <div class="stat"><span class="stat-num" id="s-replied">0</span><span class="stat-label">Replied</span></div>
+        <div class="stat stat-hot"><span class="stat-num" id="s-coming">0</span><span class="stat-label">Guests coming</span></div>
+        <div class="stat"><span class="stat-num" id="s-plus">0</span><span class="stat-label">Plus ones coming</span></div>
+        <div class="stat"><span class="stat-num" id="s-declined">0</span><span class="stat-label">Declined</span></div>
+        <div class="stat"><span class="stat-num" id="s-waiting">0</span><span class="stat-label">Awaiting reply</span></div>
+      </div>
+
+      <div class="admin-grid">
+        <section class="panel" id="editor">
+          <h2 class="script" id="editor-title">Add an invitation</h2>
+          <form id="invite-form" novalidate>
+            <div class="field">
+              <label for="f-party">Name(s) on the invitation</label>
+              <input id="f-party" type="text" required maxlength="200" placeholder="e.g. Sam &amp; Alex Smith">
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="f-max">Guests invited</label>
+                <input id="f-max" type="number" min="1" max="20" value="2" required>
+              </div>
+              <div class="field">
+                <label for="f-email">Email <span class="optional">(optional)</span></label>
+                <input id="f-email" type="email" maxlength="200">
+              </div>
+            </div>
+            <div class="field">
+              <label class="check">
+                <input id="f-plus" type="checkbox">
+                <span>Allow a plus one</span>
+              </label>
+              <p class="help">Guests can't change the name. They can update the email.
+                 Only invitations with a plus one allowed are asked about one.</p>
+            </div>
+            <div class="field">
+              <label for="f-notes">Private notes <span class="optional">(guests never see these)</span></label>
+              <textarea id="f-notes" rows="2" maxlength="2000"></textarea>
+            </div>
+
+            <div class="edit-only" hidden>
+              <div class="row-2">
+                <div class="field">
+                  <label for="f-reply">Their reply</label>
+                  <select id="f-reply">
+                    <option value="">No reply yet</option>
+                    <option value="yes">Coming</option>
+                    <option value="no">Not coming</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-coming">Guests coming</label>
+                  <input id="f-coming" type="number" min="0" max="20">
+                </div>
+              </div>
+              <div class="field" id="f-plus-name-field">
+                <label for="f-plus-name">Plus one's name <span class="optional">(leave empty if not bringing one)</span></label>
+                <input id="f-plus-name" type="text" maxlength="200">
+              </div>
+              <p class="help">Use this if someone replies by phone or text.</p>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="f-save">Add invitation</button>
+              <button class="btn btn-ghost" type="button" id="f-cancel" hidden>Cancel</button>
+            </div>
+            <p class="form-status" id="invite-status" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2 class="script">Add lots at once</h2>
+          <p class="help">One invitation per line: <code>Name(s), guests invited, email, plus one</code>.
+             Only the name is required. Put <code>yes</code> in the last column to allow a plus one.
+             You can paste straight from a spreadsheet.</p>
+          <form id="bulk-form">
+            <div class="field">
+              <label for="bulk" class="visually-hidden">Invitations to add</label>
+              <textarea id="bulk" rows="6" placeholder="Sam &amp; Alex Smith, 2, sam@example.com&#10;Chris Jones, 1, chris@example.com, yes&#10;Grandma Jean, 1&#10;The Patel family, 4"></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">Add all</button>
+            <p class="form-status" id="bulk-status" role="status"></p>
+          </form>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search names, emails, codes…" aria-label="Search">
+          <select id="filter" aria-label="Show">
+            <option value="all">Everyone</option>
+            <option value="waiting">Awaiting reply</option>
+            <option value="yes">Coming</option>
+            <option value="no">Not coming</option>
+          </select>
+          <button class="btn btn-ghost btn-small" id="refresh" type="button">Refresh</button>
+          <button class="btn btn-ghost btn-small" id="export" type="button">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table class="guests">
+            <thead>
+              <tr>
+                <th>Invitation</th>
+                <th>Code</th>
+                <th>Reply</th>
+                <th>Coming</th>
+                <th>Plus one</th>
+                <th>Dietary</th>
+                <th>Song</th>
+                <th>Message</th>
+                <th>Notes</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty" hidden>No invitations yet. Add your first one above.</p>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
