@@ -48,7 +48,7 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   justify-content: center;
   min-height: 100svh;            /* sides always reach the bottom of the screen */
-  padding-top: clamp(40px, 7vh, 90px);
+  padding-top: clamp(12px, 2.5vh, 28px);
   /* Cut off the arch's bottom edge. "clip" (not "hidden") so that links,
      focus or scrolling can never scroll the base back into view. */
   overflow: hidden;              /* fallback for old browsers */

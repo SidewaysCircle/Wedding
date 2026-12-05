@@ -1,0 +1,21 @@
+# Editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets: never commit these (the Supabase secret / service_role key, passwords)
+.env
+.env.*
+*.pem
+*.key
+
+# Exported guest lists from the admin page (personal details)
+guest-list-*.csv
+
+# Tooling, if ever added
+node_modules/
+*.log
