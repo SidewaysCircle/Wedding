@@ -19,3 +19,9 @@ guest-list-*.csv
 # Tooling, if ever added
 node_modules/
 *.log
+
+# Site settings with real addresses: generated on Netlify from environment variables
+js/config.js
+
+# Netlify build output
+dist/

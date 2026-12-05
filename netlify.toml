@@ -1,0 +1,9 @@
+# Netlify build settings (these override the settings in the Netlify dashboard).
+# The build copies only the public site into dist/ and writes js/config.js
+# from environment variables. See scripts/build.js.
+[build]
+  command = "node scripts/build.js"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"

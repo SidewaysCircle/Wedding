@@ -1,8 +1,8 @@
 # Phoebe + Jack: wedding RSVP site
 
-The wedding website for 24 July 2027, styled to match the Save the Date. Guests RSVP through personal invite links, and the guest list is managed on a private admin page.
+An RSVP website styled to match the Save the Date. Guests RSVP through personal invite links, and the guest list is managed on a private admin page.
 
-The site is static: plain HTML, CSS and JavaScript, with no build step. The guest list and replies are stored in [Supabase](https://supabase.com), a hosted Postgres database with built-in sign-in.
+The site is static: plain HTML, CSS and JavaScript. The only build step is a small script on Netlify that writes the connection settings. The guest list and replies are stored in [Supabase](https://supabase.com), a hosted Postgres database with built-in sign-in.
 
 ## Structure
 
@@ -12,7 +12,10 @@ The site is static: plain HTML, CSS and JavaScript, with no build step. The gues
 | `admin.html` | The private guest-list page, behind a sign-in |
 | `css/styles.css` | Colours, fonts and layout for both pages. The colour palette lives in the `:root` variables at the top. |
 | `css/admin.css` | Additional styles for the admin page |
-| `js/config.js` | Supabase connection settings and the site's public address |
+| `js/config.js` | Supabase connection settings and the site's public address. Not committed: generated on Netlify, or created by hand for local previews. |
+| `js/config.example.js` | Template showing the shape of `js/config.js` |
+| `scripts/build.js` | Netlify build step: copies the public files into `dist/` and writes `js/config.js` |
+| `netlify.toml` | Netlify build settings |
 | `js/script.js` | The countdown and the RSVP form |
 | `js/admin.js` | The admin page |
 | `supabase/schema.sql` | The database tables, functions and security rules |
@@ -99,20 +102,28 @@ Supabase pauses free projects after about a week without activity. While paused,
 
 ## Hosting
 
-Because the site is static files, any static host works:
+The site is hosted on Netlify, on a custom domain, and deploys automatically on each push to `main`.
 
-- **GitHub Pages** serves the site from the `main` branch at `https://sidewayscircle.github.io/Wedding/`, and updates on each push. On a free GitHub account, Pages requires a public repository.
-- **Netlify** serves the same files, and also works with a private repository.
+The site's addresses are kept out of the repository. `js/config.js` is listed in `.gitignore`, and Netlify generates the file during each deploy from three environment variables set in the Netlify dashboard (Site configuration → Environment variables):
 
-Pushing to GitHub does not by itself publish the site. Publishing starts once a host is set up.
+| Variable | Value |
+|---|---|
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_KEY` | Supabase publishable key |
+| `SITE_URL` | The site's public address, used for personal invite links |
 
-Opening the files directly from disk also works against the live database. The differences are that Casey does not load (the address is not in the Adobe Fonts project), and copied invite links point to the local file unless `siteUrl` is set.
+`netlify.toml` runs `scripts/build.js`, which copies only the public files (`index.html`, `admin.html`, `css/`, `js/`) into `dist/` and writes `dist/js/config.js` there. Netlify publishes `dist/`, so the README, database script and build files are not served. A deploy fails with a clear message if `SUPABASE_URL` or `SUPABASE_KEY` is missing, rather than publishing a site that cannot reach the database.
+
+The addresses are still visible to anyone visiting the site, since browsers need the addresses to reach the database. Keeping the addresses out of the repository only hides the addresses from people browsing the code.
+
+For local previews, a hand-made `js/config.js` (copied from `js/config.example.js`) lets the files run straight from disk against the live database. The differences from the live site are that Casey does not load (the address is not in the Adobe Fonts project), and copied invite links point to the local file unless `siteUrl` is set.
 
 ## Known issues
 
 | Symptom | Cause | Resolution |
 |---|---|---|
-| "RSVPs aren't open yet" or "Almost there" | `js/config.js` is empty or wrong, or the browser has a stale copy | Correct the settings and hard-refresh (Ctrl+F5) |
+| "RSVPs aren't open yet" or "Almost there" | `js/config.js` is empty or wrong, or the browser has a stale copy | Correct the Netlify environment variables (or the local `js/config.js`), redeploy, and hard-refresh (Ctrl+F5) |
+| Netlify deploy fails with "Missing environment variable(s)" | `SUPABASE_URL` or `SUPABASE_KEY` is not set in Netlify | Add the variable in the Netlify dashboard and redeploy |
 | "That email and password didn't work" | The account doesn't exist or was never confirmed | Recreate the user with "Auto Confirm User" ticked |
 | "No access" after signing in | The account is not in the `admins` table | Add the account to `admins` with SQL |
 | "Permission denied for table invitations" | Table grants are missing (newer Supabase projects don't add these grants automatically) | Re-run `supabase/schema.sql` |

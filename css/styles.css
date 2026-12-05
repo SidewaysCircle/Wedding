@@ -64,6 +64,18 @@ h1, h2, h3, p { margin: 0; }
   margin-bottom: calc(var(--runoff) * -1);
   border-radius: 1000px 1000px 0 0;
   background: var(--cream);
+  position: relative;
+}
+
+/* The stripes sit on a layer above the content, so anything that
+   reaches the arch (like the disco ball's string) tucks behind it. */
+.arch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
   box-shadow:
     inset 0 0 0 var(--s) var(--orange),
     inset 0 0 0 calc(var(--s) * 2) var(--blush),
@@ -87,9 +99,10 @@ h1, h2, h3, p { margin: 0; }
 .disco {
   width: clamp(110px, 26vw, 170px);
   aspect-ratio: 180 / 140;
-  margin-top: -2px;
   overflow: visible;
 }
+/* Start the string just under the arch so it hangs from it */
+.hero .disco { margin-top: -10px; }
 #disco .ball, #disco .spark {
   fill: none;
   stroke: var(--rose);
