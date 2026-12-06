@@ -1,19 +1,32 @@
 /* =========================================================
    Public site: countdown and RSVP.
    ========================================================= */
-const WEDDING_DATE = new Date("2027-07-24T15:00:00+01:00"); // 3pm BST
+const WEDDING_DAY = "2027-07-24"; // the wedding date, in UK time
 
-/* ---------- Countdown ---------- */
+/* ---------- Countdown ----------
+   Counts calendar days by the UK date, so the number changes at
+   midnight UK time wherever the visitor is. */
 const countdownEl = document.getElementById("countdown");
+
+function ukToday() {
+  // "en-CA" formats dates as YYYY-MM-DD
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+}
+
+function daysUntilWedding() {
+  const DAY = 86400000;
+  return Math.round((Date.parse(WEDDING_DAY) - Date.parse(ukToday())) / DAY);
+}
+
 function updateCountdown() {
-  const ms = WEDDING_DATE - new Date();
-  const days = Math.ceil(ms / 86400000);
-  if (ms <= 0) countdownEl.textContent = "Let's dance!";
+  const days = daysUntilWedding();
+  if (days > 1) countdownEl.textContent = `${days.toLocaleString("en-GB")} days to go`;
   else if (days === 1) countdownEl.textContent = "Tomorrow!";
-  else countdownEl.textContent = `${days.toLocaleString("en-GB")} days to go`;
+  else if (days === 0) countdownEl.textContent = "Today's the day!";
+  else countdownEl.textContent = "Just married!";
 }
 updateCountdown();
-setInterval(updateCountdown, 60 * 60 * 1000);
+setInterval(updateCountdown, 60 * 1000); // check each minute so midnight is caught promptly
 
 /* ---------- Database ---------- */
 // Settings live in js/config.js (see README).

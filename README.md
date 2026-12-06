@@ -20,7 +20,7 @@ The site is static: plain HTML, CSS and JavaScript. The only build step is a sma
 | `js/admin.js` | The admin page |
 | `supabase/schema.sql` | The database tables, functions and security rules |
 
-The wedding names, date, time and venues are written directly in `index.html`. The countdown runs to `WEDDING_DATE` at the top of `js/script.js`: 3pm BST on 24 July 2027.
+The wedding names, date, time and venues are written directly in `index.html`. The countdown counts calendar days to `WEDDING_DAY` at the top of `js/script.js` (24 July 2027), using the UK date, so the number changes at midnight UK time wherever the page is viewed. The day before shows "Tomorrow!", the wedding day shows "Today's the day!", and afterwards "Just married!".
 
 ## Design
 
